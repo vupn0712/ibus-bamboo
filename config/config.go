@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"os/user"
+	"path/filepath"
 
 	"github.com/BambooEngine/bamboo-core"
 )
@@ -93,6 +94,11 @@ func SaveConfig(c *Config, engineName string) {
 	// Write to a temporary file and rename it, so an interrupted save can
 	// never leave a truncated config behind.
 	path := GetConfigPath(engineName)
+	// The directory does not exist before the first save of a new user.
+	if err = os.MkdirAll(filepath.Dir(path), 0777); err != nil {
+		log.Println(err)
+		return
+	}
 	tmpPath := path + ".tmp"
 	if err = ioutil.WriteFile(tmpPath, data, 0644); err != nil {
 		log.Println(err)

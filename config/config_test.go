@@ -3,6 +3,7 @@ package config
 import (
 	"io/ioutil"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -69,5 +70,24 @@ func TestLoadConfigFallsBackToDefaults(t *testing.T) {
 	}
 	if us := LoadConfig("bamboous"); us.DefaultInputMode != UsIM {
 		t.Errorf("bamboous default mode = %d, want %d", us.DefaultInputMode, UsIM)
+	}
+}
+
+// A first save must work on a system where the config directory does not
+// exist yet (a new user, a CI machine).
+func TestSaveConfigCreatesTheDirectory(t *testing.T) {
+	// The engine name ends up in the file name, so a slash in it puts the
+	// file in a subdirectory that does not exist.
+	const name = "config-dir-test/nested"
+	dir := filepath.Dir(GetConfigPath(name))
+	if _, err := os.Stat(dir); err == nil {
+		t.Skipf("%s already exists", dir)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	cfg := DefaultCfg()
+	cfg.InputMethod = "VNI"
+	SaveConfig(&cfg, name)
+	if loaded := LoadConfig(name); loaded.InputMethod != "VNI" {
+		t.Errorf("config not saved: loaded %s", loaded.InputMethod)
 	}
 }
