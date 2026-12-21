@@ -786,6 +786,10 @@ func (e *IBusBambooEngine) checkInputMode(im int) bool {
 // forwards, so every mode types there as the XTestFakeKeyEvent mode does,
 // when an X server is available (WPS runs on XWayland under Wayland).
 //
+// LibreOffice 7.3 (Ubuntu 22.04) keeps the pre-edit text on screen when the
+// user clicks elsewhere but never commits it, and the word is lost; the
+// pre-edit mode types there as the surrounding text mode does.
+//
 // Otherwise it depends on whether the application reports its surrounding
 // text:
 //   - the surrounding text mode deletes with forwarded BackSpace keys in
@@ -800,6 +804,9 @@ func (e *IBusBambooEngine) effectiveInputMode() int {
 	var im = e.getInputMode()
 	if im != config.UsIM && hasX11Display && inStringList(xtestOnlyApps, e.getWmClass()) {
 		return config.XTestFakeKeyEventIM
+	}
+	if im == config.PreeditIM && isLibreOffice(e.getWmClass()) {
+		im = config.SurroundingTextIM
 	}
 	var reported = atomic.LoadInt32(&e.surroundingReported) != 0
 	switch im {

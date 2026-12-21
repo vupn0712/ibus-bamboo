@@ -71,6 +71,14 @@ var xtestOnlyApps = []string{
 	"wpsoffice:wpsoffice",
 }
 
+// isLibreOffice tells whether a window class is LibreOffice's: X11 reports
+// "libreoffice:libreoffice-writer" (or "soffice:Soffice" for the start
+// center), GNOME Shell and Wayland only "libreoffice-writer".
+func isLibreOffice(wmClass string) bool {
+	var c = strings.ToLower(wmClass)
+	return strings.HasPrefix(c, "libreoffice") || strings.HasPrefix(c, "soffice")
+}
+
 var enabledAuxiliaryTextList = []string{
 	"wpsoffice:wpsoffice",
 }
