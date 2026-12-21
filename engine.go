@@ -67,8 +67,10 @@ type IBusBambooEngine struct {
 	screen expectedText
 	// syncAfterReset tells that the pending sync comes from a Reset with
 	// the D-Bus serial resetSerial, rather than from a movement key.
-	syncAfterReset   bool
-	resetSerial      uint32
+	syncAfterReset bool
+	resetSerial    uint32
+	// clicksSeen is the mouse click count (mouseClicks) at the last key.
+	clicksSeen       uint32
 	surrounding      surroundingText
 	lastKeySerial    uint32 // serial of the previous key event, atomic
 	localSerial      uint32 // serials for calls that carry none, atomic
@@ -149,6 +151,7 @@ func NewIbusBambooEngine(name string, cfg *config.Config, base IEngine, preedito
 		keyPressChan: make(chan [3]uint32, keyQueueSize),
 		done:         make(chan struct{}),
 		keyGate:      newFifoGate(),
+		clicksSeen:   mouseClicks(),
 	}
 	go e.keyPressCapturing()
 	return e

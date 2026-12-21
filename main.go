@@ -41,6 +41,10 @@ var version = flag.Bool("version", false, "Show version")
 var gui = flag.Bool("gui", false, "Show GUI")
 var debug = flag.Bool("debug", false, "Log key events and committed text (same as IBUS_BAMBOO_DEBUG=1)")
 var isWayland = false
+
+// hasX11Display tells whether an X server (X11 or XWayland) is available,
+// for XTest and click recording.
+var hasX11Display = os.Getenv("DISPLAY") != ""
 var isGnome = false
 
 func hasGnome(env string) bool {
@@ -71,6 +75,11 @@ func main() {
 	}
 	if isWayland && !isGnome {
 		go wlGetFocusWindowClass()
+	}
+	if (*embedded || !*version) && hasX11Display {
+		// Some applications (WPS Office) tell the engine nothing when the
+		// user clicks elsewhere; see clickedSinceLastKey.
+		startClickRecording()
 	}
 	if *version {
 		fmt.Println(Version)

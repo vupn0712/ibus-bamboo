@@ -27,6 +27,8 @@ package main
 extern void x11SendBackspace(int n, int timeout);
 extern void setXIgnoreErrorHandler();
 extern char* x11GetFocusWindowClass();
+extern void x11StartClickRecording();
+extern unsigned int x11MouseClicks();
 */
 import "C"
 import (
@@ -50,4 +52,15 @@ func x11GetFocusWindowClass() string {
 		return C.GoString(wmClass)
 	}
 	return ""
+}
+
+// startClickRecording starts counting mouse clicks on the X server.
+func startClickRecording() {
+	C.x11StartClickRecording()
+}
+
+// mouseClicks returns the number of mouse clicks counted so far. Tests
+// replace it.
+var mouseClicks = func() uint32 {
+	return uint32(C.x11MouseClicks())
 }

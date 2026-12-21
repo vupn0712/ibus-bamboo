@@ -47,13 +47,14 @@ const (
 // bsProcessKeyEvent handles a key in the backspace input modes.
 func (e *IBusBambooEngine) bsProcessKeyEvent(keyVal uint32, keyCode uint32, state uint32, arrival keyArrival) (bool, *dbus.Error) {
 	if isMovementKey(keyVal) {
-		e.waitForQueueDrain()
-		e.preeditor.Reset()
-		e.resetFakeBackspace()
-		e.needSurroundingSync = true
-		e.screen.forget()
-		e.syncAfterReset = false
+		e.cursorMoved()
 		return false, nil
+	}
+	// A click the application reported with a Reset is handled by
+	// syncWithSurroundingText; only a click nothing reported needs this.
+	if e.clickedSinceLastKey() && !e.needSurroundingSync {
+		debugf("Mouse click since the last key, not reported by the application")
+		e.cursorMoved()
 	}
 	e.syncWithSurroundingText(arrival)
 	var queueWasBusy = arrival.queueWasBusy
@@ -109,6 +110,31 @@ func (e *IBusBambooEngine) bsProcessKeyEvent(keyVal uint32, keyCode uint32, stat
 	} else {
 		return e.keyPressHandler(keyVal, keyCode, state), nil
 	}
+}
+
+// cursorMoved drops the word being typed when the cursor may have moved,
+// by a movement key or a mouse click. The next key rebuilds it from the
+// text before the cursor if the application reports that text.
+func (e *IBusBambooEngine) cursorMoved() {
+	e.waitForQueueDrain()
+	e.preeditor.Reset()
+	e.resetFakeBackspace()
+	e.needSurroundingSync = true
+	e.screen.forget()
+	e.syncAfterReset = false
+}
+
+// clickedSinceLastKey tells whether the mouse was clicked since the
+// previous key. Applications such as WPS Office neither reset the input
+// context nor report their text when the user clicks elsewhere, and the
+// next key would otherwise rewrite the previous word at the clicked spot.
+func (e *IBusBambooEngine) clickedSinceLastKey() bool {
+	var n = mouseClicks()
+	if n == e.clicksSeen {
+		return false
+	}
+	e.clicksSeen = n
+	return true
 }
 
 func (e *IBusBambooEngine) keyPressForwardHandler(keyVal, keyCode, state uint32) {
