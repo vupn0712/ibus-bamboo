@@ -745,7 +745,7 @@ func (e *IBusBambooEngine) isValidKeyVal(keyVal uint32) bool {
 }
 
 func (e *IBusBambooEngine) inBackspaceWhiteList() bool {
-	var inputMode = e.getInputMode()
+	var inputMode = e.effectiveInputMode()
 	for _, im := range config.ImBackspaceList {
 		if im == inputMode {
 			return true
@@ -780,8 +780,14 @@ func (e *IBusBambooEngine) checkInputMode(im int) bool {
 	return e.effectiveInputMode() == im
 }
 
-// effectiveInputMode is the input mode the engine works in, which depends
-// on whether the application reports its surrounding text:
+// effectiveInputMode is the input mode the engine works in.
+//
+// WPS Office shows no pre-edit text and ignores the keys the engine
+// forwards, so every mode types there as the XTestFakeKeyEvent mode does,
+// when an X server is available (WPS runs on XWayland under Wayland).
+//
+// Otherwise it depends on whether the application reports its surrounding
+// text:
 //   - the surrounding text mode deletes with forwarded BackSpace keys in
 //     applications that do not report it, as they ignore deletions through
 //     it (Chromium and Electron applications such as VS Code on X11);
@@ -792,6 +798,9 @@ func (e *IBusBambooEngine) checkInputMode(im int) bool {
 //     their forwarded keys do not go through GNOME Shell.
 func (e *IBusBambooEngine) effectiveInputMode() int {
 	var im = e.getInputMode()
+	if im != config.UsIM && hasX11Display && inStringList(xtestOnlyApps, e.getWmClass()) {
+		return config.XTestFakeKeyEventIM
+	}
 	var reported = atomic.LoadInt32(&e.surroundingReported) != 0
 	switch im {
 	case config.SurroundingTextIM:

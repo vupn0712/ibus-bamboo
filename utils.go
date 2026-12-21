@@ -60,6 +60,17 @@ const (
 	KSMacroToggle
 )
 
+// xtestOnlyApps show no pre-edit text and ignore forwarded keys: WPS Office
+// (Writer, Spreadsheets, Presentation). Every mode types in them as mode 6
+// does.
+var xtestOnlyApps = []string{
+	"wps:wps",
+	"wps:Wps",
+	"et:et",
+	"wpp:wpp",
+	"wpsoffice:wpsoffice",
+}
+
 var enabledAuxiliaryTextList = []string{
 	"wpsoffice:wpsoffice",
 }
